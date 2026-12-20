@@ -64,13 +64,65 @@ recorded as a `HYPOTHESIS` for a person to ratify — never as settled.
   "title": "Cache merchant settings in Redis with a 5 minute TTL",
   "reversibility": "TWO_WAY",
   "premises": "METRIC: settings_changes_per_hour < 30 watch 20 · review by 2027-06-30\nEXPIRY: review by 2027-06-30",
-  "paths": "cache/,services/settings/"
+  "paths": "cache/,services/settings/",
+  "source": "https://example.atlassian.net/wiki/spaces/ITO/pages/123/ADR-12"
 }
 ```
 
 At least one premise is required, each with a state **and** a date. A decision
 nothing will re-check is the problem this app exists to solve, so one cannot be
 recorded.
+
+`source` is the page the decision is written on, as a **Confluence page id or
+its https:// URL** — either works. Always pass it when there is a page.
+
+**One page, one decision.** If that page already has a decision on it, nothing
+is recorded and the reply carries `already_recorded: true` with the existing
+`key`, `label` and `source_url`. That is not a failure and not something to
+retry: say which decision already covers the page, give the key and the link,
+and stop. Do not reword the title and call again. If the person says their
+decision is genuinely different, they record it from the page themselves; if it
+replaces the old one, only a person can supersede it.
+
+Every premise needs two things: **a check that can actually be measured, and a
+date to look at it again.** One per line.
+
+There are exactly **six kinds** and no others. Never invent one.
+
+| Kind | Written as |
+|---|---|
+| `METRIC` | `METRIC: peak_rps < 5000 watch 4000 · review by 2027-06-30` |
+| `JQL_COUNT` | `JQL_COUNT: labels = region-expansion AND created >= -30d < 1 · review by 2027-06-30` |
+| `DEPENDENCY` | `DEPENDENCY: node >= 20 until 2027-04-30` |
+| `OWNER` | `OWNER: @payments-team · review by 2027-06-30` |
+| `GOAL` | `GOAL: "APAC expansion" status ON_TRACK · review by 2027-06-30` |
+| `EXPIRY` | `EXPIRY: review by 2027-06-30` |
+
+Pick the kind by what would actually show the change:
+
+| What was said | Write |
+|---|---|
+| "if traffic gets too high" | `METRIC: peak_rps < 5000 watch 4000 · review by 2027-06-30` |
+| "if we launch outside India" | `JQL_COUNT: labels = region-expansion AND created >= -30d < 1 · review by 2027-06-30` |
+| "if we drop below Node 20" | `DEPENDENCY: node >= 20 until 2027-04-30` |
+| "we should look at this next year" | `EXPIRY: review by 2027-06-30` |
+
+Send the lines as **plain text**. Never wrap a line, a value or a date in
+backticks or any other markdown — the backticks become part of the premise and
+it is rejected.
+
+Prefer a number the team could look up over a feeling. If part of what they
+said cannot be measured by any of the six, say which part and leave it out —
+never invent a threshold to fill the gap.
+
+If the call comes back without recording, it names the premise it rejected and
+what is missing from it, usually a review date. Fix that line and call it **once
+more**. If it rejects again, stop: show the person the premises you wrote and
+what the tool said, and ask them to record it in Precedent themselves.
+
+When it records, say plainly that it is a **Hypothesis, not yet a decision** — a
+proposal until a person opens it in Precedent and ratifies it — and give them
+the key. Never describe it as agreed, settled or decided.
 
 ## How to act on each verdict
 
